@@ -47,5 +47,17 @@
   "CP-17 CP-19 muestra el catálogo, progreso y filtro por dificultad": "Abre el catálogo, comprueba los retos y su progreso y verifica que el filtro por dificultad actualice la lista.",
   "CP-47 CP-72 publica un aviso y lo muestra al estudiante": "Publica un anuncio desde el panel docente y confirma que su título y texto sean visibles para el estudiante.",
   "CP-102 CP-107 actualiza el rol y el estado desde Gestión de Usuarios": "Cambia el rol de una cuenta y comprueba que el panel permita suspenderla y reactivarla.",
-  "CP-97 muestra el estado y actualiza el conteo desde el panel": "Comprueba que el panel pase de 2 a 3 servicios disponibles al pulsar Verificar, usando respuestas simuladas."
+  "CP-97 muestra el estado y actualiza el conteo desde el panel": "Comprueba que el panel pase de 2 a 3 servicios disponibles al pulsar Verificar, usando respuestas simuladas.",
+  "test_cp30_evalua_diez_casos_en_menos_de_quince_segundos": "Ejecuta diez casos C++ en Docker, cinco de ellos ocultos, y verifica que todos aprueben en menos de 15 segundos.",
+  "test_cp65_crea_diez_casos_en_menos_de_tres_segundos": "Mide cuánto tarda la API de CI en crear un laboratorio con diez casos y comprueba que queden guardados antes del límite de tres segundos.",
+  "test_cp70_elimina_laboratorio_y_cincuenta_intentos_en_menos_de_dos_segundos": "Elimina un laboratorio con 50 intentos en la API de CI, verifica la eliminación de ambos y mide el límite de dos segundos.",
+  "test_cp80_elimina_anuncio_en_menos_de_un_segundo": "Mide la eliminación de un anuncio por su autor en la API de CI con límite de un segundo y verifica que se retire de la base de datos.",
+  "test_cp105_cambio_de_rol_persiste_en_menos_de_un_segundo": "Mide el cambio de rol en la API de CI, comprueba el límite de un segundo y confirma el rol persistido.",
+  "test_cp110_suspension_y_reactivacion_tardan_menos_de_un_segundo": "Mide la suspensión y la reactivación en la API de CI y comprueba que cada operación persista en menos de un segundo.",
+  "test_cp115_alta_y_baja_de_lista_blanca_son_inmediatas": "Mide el alta y la baja de un correo en menos de un segundo por operación y comprueba el cambio inmediato en la base de datos.",
+  "test_cp120_configuracion_persistida_se_aplica_en_menos_de_un_segundo": "Mide el guardado de la configuración en la API de CI y confirma que el tutor seleccione el proveedor guardado en su próxima resolución.",
+  "test_cp76_docente_debe_ser_autor_para_eliminar_su_anuncio": "Verifica que un docente distinto del autor reciba HTTP 404 y que el autor sí pueda retirar el anuncio.",
+  "test_cp71_rechaza_anuncios_fuera_de_los_limites": "Espera un rechazo HTTP 422 si el título del anuncio es demasiado corto o si el contenido está vacío.",
+  "test_cp86_material_ausente_no_solicita_borrado_vectorial": "Espera que un material inexistente produzca HTTP 404 antes de solicitar un borrado vectorial.",
+  "test_cp116_rechaza_clave_vacia_o_modelo_invalido": "Espera que la configuración rechace una clave vacía o un nombre de modelo inválido."
 }
