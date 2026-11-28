@@ -1,9 +1,6 @@
 """Pruebas de integración de aulas, progreso y reportes con datos aislados."""
 
 
-
-
-
 def test_cp28_cp64_casos_ocultos_se_excluyen_del_catalogo(api, users):
     cases = [
         {"input_data": "1 2", "expected_output": "3"},

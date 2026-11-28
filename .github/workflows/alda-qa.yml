@@ -121,6 +121,11 @@ jobs:
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
         run: python qa/report.py qa-resultados/backend.xml qa-resultados/browser.xml qa-resultados --caso "$ALDA_CASE"
+      - name: Mostrar pruebas por tipo
+        if: ${{ !cancelled() && steps.selection.outputs.caso != '' }}
+        env:
+          ALDA_CASE: ${{ steps.selection.outputs.caso }}
+        run: python qa/check_cu.py qa-resultados/backend.xml qa-resultados/browser.xml "$ALDA_CASE"
       - name: Guardar reportes de la ejecución
         if: always()
         uses: actions/upload-artifact@v4

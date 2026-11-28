@@ -2,10 +2,10 @@
 
 | Caso | Técnica | Ejecución disponible |
 |---|---|---|
-| CP-31 | Pytest (mocks de proveedor/BD) | `python -m pytest tests/cu_07/test_cu07.py -v -k cp31` |
+| CP-31 | Pytest (mocks de proveedor/BD) | `python -m pytest tests/cu_07/test_cp31.py -v` |
 | CP-32 | Funcional navegador | Evidencias previas en Word; revalidar en nueva versión |
 | CP-33 | Aceptación | Conversación real con 3 preguntas, rúbrica por turno, capturas |
-| CP-34 | Pytest (límites de componentes simulados) | `python -m pytest tests/cu_07/test_cu07.py -v -k cp34` |
+| CP-34 | Pytest (límites de componentes simulados) | `python -m pytest tests/cu_07/test_cp34.py -v` |
 | CP-34 E2E | Navegador + API + Postgres + Gemini y opcional RAG | Pendiente; no se valida con mocks |
 | CP-35 | Tiempo completo de streaming HTTP y de visualización | `qa/cu07/measure_cp35_browser.js`; requiere sesión local QA |
 
@@ -14,7 +14,7 @@ Desde `backend` y con Python 3.12:
 ```powershell
 python -m pip install -r requirements.txt
 python -m pip install pytest httpx
-python -m pytest tests/cu_07/test_cu07.py -v
+python -m pytest tests/cu_07 -v
 ```
 
 **No** copiar credenciales, cookies, encabezados de autenticación ni claves en capturas o reportes. Registrar hash `git rev-parse HEAD`, fecha, entorno, casos, fallos y capturas reales. No ejecutar sobre datos docentes o alumnos reales.

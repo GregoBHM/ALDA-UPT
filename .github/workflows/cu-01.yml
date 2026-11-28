@@ -23,6 +23,31 @@ jobs:
       cu: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) && 'CU-01' || '' }}
       caso: ${{ inputs.caso }}
 
+  checks-cu:
+    name: ${{ matrix.cu }}
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    needs: ejecutar
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        cu: [CU-01, CU-02, CU-03, CU-04, CU-05, CU-06, CU-07, CU-08, CU-09, CU-10, CU-11, CU-12, CU-13, CU-14, CU-15, CU-16, CU-17, CU-18, CU-19, CU-20, CU-21, CU-22, CU-23, CU-24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qa
+      - name: Descargar evidencia de la suite
+        uses: actions/download-artifact@v4
+        with:
+          name: resultados-pruebas-alda
+          path: evidencia
+      - name: Mostrar pruebas por tipo
+        env:
+          CU: ${{ matrix.cu }}
+          ALDA_TEST_DATABASE_URL: postgresql
+        run: python3 qa/check_cu.py evidencia/backend.xml evidencia/browser.xml "$CU"
+
   publicar-visor:
     if: ${{ !cancelled() && needs.ejecutar.outputs.pages_ready == 'true' }}
     needs: ejecutar
