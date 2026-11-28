@@ -9,6 +9,9 @@ on:
       caso:
         type: string
         default: ''
+    secrets:
+      ALDA_QA_GEMINI_API_KEY:
+        required: false
     outputs:
       pages_ready:
         value: ${{ jobs.pruebas.outputs.pages_ready }}
@@ -71,9 +74,13 @@ jobs:
         run: python -m pip install -r requirements.txt pytest==9.2.0 httpx==0.28.1
       - name: Preparar imagen del compilador C++
         run: docker pull gcc:12
+      - name: Preparar imagen de ejecución Python
+        if: ${{ contains(fromJSON('["","CU-05","CP-25"]'), steps.selection.outputs.caso) }}
+        run: docker pull python:3.10-alpine
       - name: Ejecutar pytest con PostgreSQL temporal
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
+          ALDA_QA_GEMINI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.selection.outputs.caso == 'CP-35' && secrets.ALDA_QA_GEMINI_API_KEY || '' }}
         working-directory: backend
         shell: bash
         run: |

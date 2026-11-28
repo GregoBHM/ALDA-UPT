@@ -7,13 +7,46 @@ on:
         description: 'CP de este CU. Deja el campo vacío para ejecutar el CU completo.'
         type: string
         required: false
+  workflow_run:
+    workflows: [Suite general ALDA-UPT]
+    types: [completed]
+    branches: [main]
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   ejecutar:
+    if: github.event_name != 'workflow_run'
     uses: ./.github/workflows/alda-qa.yml
     with:
       cu: 'CU-02'
       caso: ${{ inputs.caso }}
+
+  resultados:
+    name: ${{ matrix.tipo }}
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.head_sha == github.sha)) }}
+    needs: ejecutar
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tipo: [Unitarias, Funcionales, Aceptación, Integración, No funcionales]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            qa
+            .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/resultado-cu
+        with:
+          cu: 'CU-02'
+          caso: ${{ inputs.caso }}
+          tipo: ${{ matrix.tipo }}
+          run-id: ${{ github.event.workflow_run.id || github.run_id }}

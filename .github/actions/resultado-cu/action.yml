@@ -1,0 +1,37 @@
+name: Evidencia por tipo de prueba
+description: Muestra los resultados JUnit de un caso de uso y un tipo de prueba
+inputs:
+  cu:
+    description: Caso de uso del workflow
+    required: true
+  caso:
+    description: Caso de prueba seleccionado manualmente
+    required: false
+    default: ''
+  tipo:
+    description: Categoría de pruebas
+    required: true
+  run-id:
+    description: Ejecución de Actions que generó la evidencia
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Descargar evidencia de la ejecución
+      uses: actions/download-artifact@v4
+      with:
+        name: resultados-pruebas-alda
+        path: evidencia
+        github-token: ${{ github.token }}
+        run-id: ${{ inputs.run-id }}
+    - name: Mostrar resultado de cada prueba
+      shell: bash
+      env:
+        CU: ${{ inputs.cu }}
+        CASO: ${{ inputs.caso }}
+        TIPO: ${{ inputs.tipo }}
+        RUN_ID: ${{ inputs.run-id }}
+        ALDA_TEST_DATABASE_URL: postgresql
+      run: |
+        seleccion=$(python3 qa/seleccion.py --cu "$CU" "$CASO")
+        python3 qa/check_cu.py evidencia/backend.xml evidencia/browser.xml "$seleccion" --tipo "$TIPO" --run-id "$RUN_ID"

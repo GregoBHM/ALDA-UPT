@@ -1,0 +1,60 @@
+name: Suite general ALDA-UPT
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ejecutar:
+    uses: ./.github/workflows/alda-qa.yml
+
+  publicar-visor:
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.ejecutar.outputs.pages_ready == 'true' }}
+    needs: ejecutar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: alda-github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Verificar configuración de GitHub Pages
+        id: configure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          case "$status" in
+            200)
+              if [[ $(jq -r '.build_type' "$response") == workflow ]]; then
+                echo 'ready=true' >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              ;;
+            404) ;;
+            *)
+              echo "::error::No se pudo consultar GitHub Pages (HTTP $status)."
+              exit 1
+              ;;
+          esac
+          echo 'ready=false' >> "$GITHUB_OUTPUT"
+          echo '::warning::Activa GitHub Actions como origen en Settings → Pages.'
+          echo 'El visor está disponible en resultados-pruebas-alda. Para publicarlo, selecciona GitHub Actions en Settings → Pages y ejecuta este workflow en main.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar visor
+        if: steps.configure.outputs.ready == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v4

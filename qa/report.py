@@ -68,10 +68,19 @@ def read_results(report, scope):
             message = case.findtext(tag)
             if message and message.strip():
                 messages.append(message.strip())
+        environment = scope
+        if module.endswith((".test_cp21", ".test_cp26", ".test_cp30", ".test_qa_compiler")):
+            environment += ", compilador C++ en Docker"
+        elif module.endswith(".test_cp25"):
+            environment += ", Python en Docker por WebSocket"
+        elif module.endswith(".test_cp35"):
+            environment += ", API del tutor con Gemini real, sin medición de navegador"
+        elif module.endswith(".test_cp90"):
+            environment += ", ChromaDB local con vectores de prueba"
         results.append(TestResult(
             name=f"{module}::{name}" if module and module != "test" else name,
             case_ids=case_ids,
-            scope=f"{scope}, compilador C++ en Docker" if module.endswith((".test_cp21", ".test_cp26", ".test_cp30", ".test_qa_compiler")) else scope,
+            scope=environment,
             status=status,
             duration=case.get("time", ""),
             reason=reason,
