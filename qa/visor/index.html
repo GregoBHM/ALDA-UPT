@@ -158,6 +158,11 @@ function render() {
     row.append(badge(variant.status), tag('h3', variant.name),
       tag('small', variant.scope + (variant.duration ? ' · ' + variant.duration + ' s' : '')));
     if (variant.explanation) row.append(tag('p', variant.explanation));
+    if (variant.measurements.length) {
+      const measurements = tag('ul');
+      for (const reading of variant.measurements) measurements.append(tag('li', reading));
+      row.append(measurements);
+    }
     const actual = description?.actual?.[variant.status] || observed[variant.status];
     row.append(tag('p', actual));
     const evidence = tag('div', '', 'evidence');

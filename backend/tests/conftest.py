@@ -24,8 +24,8 @@ def compile_jsonb_for_sqlite(_type, _compiler, **_kwargs):
     return "JSON"
 
 
-@pytest.fixture
-def engine(tmp_path):
+@contextmanager
+def isolated_engine(tmp_path):
     url = os.environ.get("ALDA_TEST_DATABASE_URL")
     if url:
         engine = create_engine(url)
@@ -61,6 +61,12 @@ def engine(tmp_path):
                     connection.exec_driver_sql(f'DROP SCHEMA "{schema}" CASCADE')
         finally:
             engine.dispose()
+
+
+@pytest.fixture
+def engine(tmp_path):
+    with isolated_engine(tmp_path) as storage:
+        yield storage
 
 
 @pytest.fixture

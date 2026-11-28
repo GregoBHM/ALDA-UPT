@@ -75,12 +75,11 @@ jobs:
       - name: Preparar imagen del compilador C++
         run: docker pull gcc:12
       - name: Preparar imagen de ejecución Python
-        if: ${{ contains(fromJSON('["","CU-05","CP-25"]'), steps.selection.outputs.caso) }}
+        if: ${{ contains(fromJSON('["","CU-05","CP-24","CP-25"]'), steps.selection.outputs.caso) }}
         run: docker pull python:3.10-alpine
       - name: Ejecutar pytest con PostgreSQL temporal
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
-          ALDA_QA_GEMINI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.selection.outputs.caso == 'CP-35' && secrets.ALDA_QA_GEMINI_API_KEY || '' }}
         working-directory: backend
         shell: bash
         run: |
@@ -105,6 +104,8 @@ jobs:
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
           ALDA_TRACE_DIR: ${{ github.workspace }}/qa-resultados/trazas
+          ALDA_QA_GEMINI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.selection.outputs.caso == 'CP-35' && secrets.ALDA_QA_GEMINI_API_KEY || '' }}
+          ALDA_MEASUREMENT_DIR: ${{ github.workspace }}/qa-resultados/mediciones
         if: ${{ !cancelled() && steps.frontend_build.outcome == 'success' }}
         shell: bash
         run: |
@@ -115,11 +116,18 @@ jobs:
             filter+=(--test-name-pattern "$(python qa/seleccion.py --chromium "$ALDA_CASE")")
             mapfile -t files < <(python qa/seleccion.py --chromium-files "$ALDA_CASE")
           fi
-          npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort > qa-resultados/vite.log 2>&1 &
-          preview_pid=$!
-          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          accounts_dir=$(mktemp -d)
+          export ALDA_BROWSER_ACCOUNTS="$accounts_dir/accounts.json"
+          python qa/browser/servidor.py > qa-resultados/servidor-navegador.log 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+            rm -rf "$accounts_dir"
+          }
+          trap cleanup EXIT
           curl --fail --silent --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
-          NODE_PATH="$PWD/frontend/node_modules" node --test "${filter[@]}" \
+          NODE_PATH="$PWD/frontend/node_modules" node --test --test-concurrency=2 "${filter[@]}" \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=junit --test-reporter-destination=qa-resultados/browser.xml \
             "${files[@]}" 2>&1 | tee qa-resultados/chromium.log
