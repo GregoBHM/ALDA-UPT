@@ -57,6 +57,8 @@ def seed(db):
         )
         for index in range(1, 21)
     ])
+    if key := os.environ.get("ALDA_QA_GEMINI_API_KEY"):
+        db.add(models.SystemSetting(key="GEMINI_API_KEY", value=key))
     db.commit()
     return {
         user.role.value: {

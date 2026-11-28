@@ -1,4 +1,4 @@
-const { mkdir, readFile, writeFile } = require('node:fs/promises');
+const { mkdir, readFile, appendFile } = require('node:fs/promises');
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { before, after } = require('node:test');
@@ -65,17 +65,20 @@ async function dashboard(t, role, handleApi, initialTab) {
   return page;
 }
 
-async function checkDuration(t, name, start, limit) {
-  const seconds = (performance.now() - start) / 1000;
-  const measurement = `${name}: ${seconds.toFixed(3)} s (límite ${limit} s)`;
+async function recordMeasurement(t, measurement) {
   console.log(measurement);
   const dir = process.env.ALDA_MEASUREMENT_DIR;
   if (dir) {
     await mkdir(dir, { recursive: true });
     const id = t.name.split(' ', 1)[0];
-    await writeFile(join(dir, id + '.txt'), measurement + '\n');
+    await appendFile(join(dir, id + '.txt'), measurement + '\n');
   }
+}
+
+async function checkDuration(t, name, start, limit) {
+  const seconds = (performance.now() - start) / 1000;
+  await recordMeasurement(t, `${name}: ${seconds.toFixed(3)} s (límite ${limit} s)`);
   assert.ok(seconds < limit, `${seconds.toFixed(3)} s supera el límite de ${limit} s`);
 }
 
-module.exports = { dashboard, userFor, checkDuration };
+module.exports = { dashboard, userFor, checkDuration, recordMeasurement };

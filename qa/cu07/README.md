@@ -7,8 +7,7 @@
 | CP-33 | Aceptación | Conversación real con 3 preguntas, rúbrica por turno, capturas |
 | CP-34 | Pytest (límites de componentes simulados) | `python -m pytest tests/cu_07/test_cp34.py -v` |
 | CP-34 E2E | Navegador + API + Postgres + Gemini y opcional RAG | Pendiente; no se valida con mocks |
-| CP-35 | Duración de diez respuestas completas de Gemini por API | Workflow CU-07, `caso: CP-35`, rama `main`; requiere el secreto `ALDA_QA_GEMINI_API_KEY` |
-| CP-35 visual | Duración desde el clic hasta la respuesta visible | Aplicación QA y navegador |
+| CP-35 | Duración de diez respuestas completas de Gemini en el navegador | Workflow CU-07, `caso: CP-35`, rama `main`; requiere el secreto `ALDA_QA_GEMINI_API_KEY` |
 
 Desde `backend` y con Python 3.12:
 
@@ -34,7 +33,7 @@ Iniciar sesión como estudiante QA y abrir laboratorio conocido. En DevTools > N
 
 ## CP-35 — performance
 
-Para la medición de API, el job **No funcionales** muestra cada tiempo y un extracto de la respuesta. El entorno usa una cuenta y un laboratorio sintéticos y no carga material RAG. Para medir el recorrido visual, arranca la aplicación QA con el proveedor configurado, abre el editor, pulsa **Pedir ayuda** y registra el tiempo hasta que aparezca el texto completo.
+En GitHub, abre CU-07, elige **Run workflow** en `main` y escribe `CP-35`. El job **No funcionales** mide las diez consultas desde el envío de la pregunta hasta que aparece la respuesta completa, y publica cada tiempo con un extracto de su respuesta. El entorno usa una cuenta y un laboratorio sintéticos. La prueba se omite si falta el secreto de QA.
 
 Con la aplicación local abierta en `http://localhost:5173`, DevTools > Console, ejecutar `measure_cp35_browser.js` tras configurar UUID del laboratorio QA. Medir **10 consultas**, duración de la descarga completa de cada streaming, errores, promedio y máximo. Criterio documental: **cada respuesta completa < 15 s**. Añadir medición visual si se afirma tiempo "percibido": último carácter mostrado e indicador desaparecido. Las muestras remotas y los mocks no equivalen al desempeño local con Google Gemini.
 

@@ -73,14 +73,15 @@ def read_results(report, scope):
             environment += ", compilador C++ en Docker"
         elif module.endswith(".test_cp25"):
             environment += ", Python en Docker por WebSocket"
-        elif module.endswith(".test_cp35"):
-            environment += ", API del tutor con Gemini real, sin medición de navegador"
         elif module.endswith(".test_cp90"):
             environment += ", ChromaDB local con vectores de prueba"
         elif scope.startswith("Chromium") and len(case_ids) == 1:
             measurement = report.parent / "mediciones" / f"{case_ids[0]}.txt"
-            if measurement.exists():
+            if case_ids[0] == "CP-35":
+                environment = "Chromium, API real y Gemini"
+            if measurement.exists() and case_ids[0] != "CP-35":
                 environment = "Chromium, API real con datos temporales"
+            if measurement.exists():
                 messages.append(measurement.read_text(encoding="utf-8").strip())
         results.append(TestResult(
             name=f"{module}::{name}" if module and module != "test" else name,

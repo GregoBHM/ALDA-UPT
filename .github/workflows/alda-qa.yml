@@ -80,7 +80,6 @@ jobs:
       - name: Ejecutar pytest con PostgreSQL temporal
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
-          ALDA_QA_GEMINI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.selection.outputs.caso == 'CP-35' && secrets.ALDA_QA_GEMINI_API_KEY || '' }}
         working-directory: backend
         shell: bash
         run: |
@@ -105,6 +104,7 @@ jobs:
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
           ALDA_TRACE_DIR: ${{ github.workspace }}/qa-resultados/trazas
+          ALDA_QA_GEMINI_API_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.selection.outputs.caso == 'CP-35' && secrets.ALDA_QA_GEMINI_API_KEY || '' }}
           ALDA_MEASUREMENT_DIR: ${{ github.workspace }}/qa-resultados/mediciones
         if: ${{ !cancelled() && steps.frontend_build.outcome == 'success' }}
         shell: bash

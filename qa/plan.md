@@ -23,7 +23,7 @@ Los checks de cada CU muestran la evidencia de una categoría de pruebas. Un che
 | --- | --- | --- |
 | CP-10 | 50 verificaciones simultáneas con máximo inferior a 200 ms, 25 dominios válidos y 25 externos | Servicio de validación y base de datos; Google OAuth queda fuera del recorrido medido. |
 | CP-25 | 30 términos de Fibonacci correctos en menos de 5 s | WebSocket y contenedor Python con imagen precargada. |
-| CP-35 | 10 respuestas completas en menos de 15 s cada una | Endpoint del tutor con Gemini y clave QA. El recorrido visible desde el clic se mide aparte. |
+| CP-35 | 10 respuestas completas en menos de 15 s cada una | Chromium, API y Gemini con clave QA, desde el envío de la pregunta hasta el texto visible. |
 | CP-15 | Panel completo y 200 intentos en menos de 3 s | Chromium y API real. |
 | CP-20 | Los 50 retos en menos de 2 s | Chromium y API real. |
 | CP-45 | Diez filas recientes con 200 intentos del mismo reto en menos de 3 s | Chromium y API real. |
@@ -38,7 +38,7 @@ Los checks de cada CU muestran la evidencia de una categoría de pruebas. Un che
 | Grupo | Casos | Evidencia necesaria |
 | --- | --- | --- |
 | Funciones existentes | CP-24, CP-95 y CP-100 | Datos de prueba representativos y, cuando corresponda, medición del flujo completo en navegador o Docker. |
-| Servicios reales de QA | CP-05, CP-35 (recorrido visual completo), CP-84, CP-85 y CP-89 | Entorno de prueba con Google OAuth, proveedor de IA o ChromaDB, según el caso. |
+| Servicios reales de QA | CP-05, CP-35 (requiere clave QA para ejecutarse), CP-84, CP-85 y CP-89 | Entorno de prueba con Google OAuth, proveedor de IA o ChromaDB, según el caso. |
 | Diferencias entre código y catálogo | CP-16, CP-39, CP-41, CP-44, CP-96 y CP-99 | Alinear qué comportamiento se exige y comprobarlo con una prueba reproducible. |
 
 [Catálogo de los 120 casos por CU](organizacion.md).
