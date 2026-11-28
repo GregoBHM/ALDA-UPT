@@ -38,14 +38,18 @@ def chromium_pattern(selection):
         codes = range(5 * number - 4, 5 * number + 1)
     else:
         codes = (int(selection[3:]),)
-    pattern = r"\bCP-(?:" + "|".join(f"{code:02d}" for code in codes) + r")\b"
+    return r"\bCP-(?:" + "|".join(f"{code:02d}" for code in codes) + r")\b"
+
+
+def chromium_files(selection):
+    pattern = chromium_pattern(selection)
     suites = Path(__file__).with_name("browser").glob("*.test.cjs")
     declarations = re.compile(r"""(?m)^test\(['"]([^'"]+)""")
-    return pattern if any(
-        re.search(pattern, title)
-        for suite in suites
-        for title in declarations.findall(suite.read_text(encoding="utf-8"))
-    ) else ""
+    return [
+        f"qa/browser/{suite.name}"
+        for suite in sorted(suites)
+        if any(re.search(pattern, title) for title in declarations.findall(suite.read_text(encoding="utf-8")))
+    ]
 
 
 if __name__ == "__main__":
@@ -53,7 +57,9 @@ if __name__ == "__main__":
 
     cli = argparse.ArgumentParser()
     cli.add_argument("selection")
-    cli.add_argument("--chromium", action="store_true")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--chromium", action="store_true")
+    mode.add_argument("--chromium-files", action="store_true")
     cli.add_argument("--cu", default="")
     args = cli.parse_args()
     try:
@@ -67,4 +73,9 @@ if __name__ == "__main__":
             selection = selection or owner
     except ValueError as exc:
         cli.error(str(exc))
-    print(chromium_pattern(selection) if args.chromium and selection else selection)
+    if args.chromium_files and selection:
+        print("\n".join(chromium_files(selection)))
+    elif args.chromium and selection:
+        print(chromium_pattern(selection))
+    else:
+        print(selection)
