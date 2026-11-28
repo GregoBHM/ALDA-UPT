@@ -1,0 +1,19 @@
+name: 'CU-22 · Suspender o reactivar acceso de un usuario'
+
+on:
+  workflow_dispatch:
+    inputs:
+      caso:
+        description: 'CP de este CU. Deja el campo vacío para ejecutar el CU completo.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  ejecutar:
+    uses: ./.github/workflows/alda-qa.yml
+    with:
+      cu: 'CU-22'
+      caso: ${{ inputs.caso }}

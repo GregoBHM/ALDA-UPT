@@ -1,16 +1,17 @@
-name: Pruebas automatizadas ALDA-UPT
+name: Motor de pruebas ALDA-UPT
 
 on:
-  push:
-    branches: [main, 'qa/**']
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      caso:
-        description: 'CP o CU (por ejemplo, CP-101 o CU-21). Vacío ejecuta toda la suite.'
-        required: false
+      cu:
         type: string
+        default: ''
+      caso:
+        type: string
+        default: ''
+    outputs:
+      pages_ready:
+        value: ${{ jobs.pruebas.outputs.pages_ready }}
 
 permissions:
   contents: read
@@ -53,9 +54,10 @@ jobs:
         id: selection
         env:
           REQUESTED_CASE: ${{ inputs.caso }}
+          OWNER_CU: ${{ inputs.cu }}
         run: |
           mkdir -p qa-resultados
-          selection=$(python qa/seleccion.py "$REQUESTED_CASE")
+          selection=$(python qa/seleccion.py --cu "$OWNER_CU" "$REQUESTED_CASE")
           echo "caso=$selection" >> "$GITHUB_OUTPUT"
           printf 'Selección: %s\n' "${selection:-suite completa}"
 
@@ -111,7 +113,7 @@ jobs:
           NODE_PATH="$PWD/frontend/node_modules" node --test "${filter[@]}" \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=junit --test-reporter-destination=qa-resultados/browser.xml \
-            qa/browser/flows.test.cjs 2>&1 | tee qa-resultados/chromium.log
+            qa/browser/*.test.cjs 2>&1 | tee qa-resultados/chromium.log
       - name: Publicar resultados automatizados por caso de uso
         if: ${{ !cancelled() && steps.selection.outcome == 'success' }}
         env:
@@ -137,49 +139,3 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: qa-pages
-
-  publicar-visor:
-    if: ${{ !cancelled() && needs.pruebas.outputs.pages_ready == 'true' }}
-    needs: pruebas
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency: alda-github-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Verificar configuración de GitHub Pages
-        id: configure
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          response=$(mktemp)
-          trap 'rm -f "$response"' EXIT
-          status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header 'Accept: application/vnd.github+json' \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
-          case "$status" in
-            200)
-              if [[ $(jq -r '.build_type' "$response") == workflow ]]; then
-                echo 'ready=true' >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-              ;;
-            404) ;;
-            *)
-              echo "::error::No se pudo consultar GitHub Pages (HTTP $status)."
-              exit 1
-              ;;
-          esac
-          echo 'ready=false' >> "$GITHUB_OUTPUT"
-          echo '::warning::Activa GitHub Actions como origen en Settings → Pages.'
-          echo 'El visor está disponible en resultados-pruebas-alda. Para publicarlo, selecciona GitHub Actions en Settings → Pages y ejecuta este workflow en main.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Publicar visor
-        if: steps.configure.outputs.ready == 'true'
-        id: deploy
-        uses: actions/deploy-pages@v4

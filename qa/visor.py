@@ -25,11 +25,14 @@ def source_link(result, tree_url):
     if not tree_url:
         return None
     if result.scope.startswith("Chromium"):
-        return f"{tree_url}/qa/browser/flows.test.cjs"
+        filename = Path(result.file).name
+        if re.fullmatch(r"cu-\d{2}\.test\.cjs", filename):
+            return f"{tree_url}/qa/browser/{filename}"
+        return None
     module = result.name.partition("::")[0]
-    match = re.match(r"tests\.(test_[a-zA-Z0-9_]+)(?:\.|$)", module)
+    match = re.match(r"(tests\.(?:cu_\d{2}\.)?test_[a-zA-Z0-9_]+)(?:\.|$)", module)
     if match:
-        return f"{tree_url}/backend/tests/{match.group(1)}.py"
+        return f"{tree_url}/backend/{match.group(1).replace('.', '/')}.py"
     return None
 
 

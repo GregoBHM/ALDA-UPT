@@ -39,9 +39,13 @@ def chromium_pattern(selection):
     else:
         codes = (int(selection[3:]),)
     pattern = r"\bCP-(?:" + "|".join(f"{code:02d}" for code in codes) + r")\b"
-    suite = Path(__file__).with_name("browser") / "flows.test.cjs"
-    titles = re.findall(r"""(?m)^test\(['"]([^'"]+)""", suite.read_text(encoding="utf-8"))
-    return pattern if any(re.search(pattern, title) for title in titles) else ""
+    suites = Path(__file__).with_name("browser").glob("*.test.cjs")
+    declarations = re.compile(r"""(?m)^test\(['"]([^'"]+)""")
+    return pattern if any(
+        re.search(pattern, title)
+        for suite in suites
+        for title in declarations.findall(suite.read_text(encoding="utf-8"))
+    ) else ""
 
 
 if __name__ == "__main__":
@@ -50,9 +54,17 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("selection")
     cli.add_argument("--chromium", action="store_true")
+    cli.add_argument("--cu", default="")
     args = cli.parse_args()
     try:
         selection = normalize_selection(args.selection)
+        owner = normalize_selection(args.cu)
+        if owner:
+            if not owner.startswith("CU-"):
+                raise ValueError("El workflow debe pertenecer a un CU.")
+            if selection and (not selection.startswith("CP-") or use_case_id(selection) != owner):
+                raise ValueError(f"Selecciona un CP que pertenezca a {owner}.")
+            selection = selection or owner
     except ValueError as exc:
         cli.error(str(exc))
     print(chromium_pattern(selection) if args.chromium and selection else selection)

@@ -30,6 +30,7 @@ class TestResult:
     duration: str
     reason: str
     output: str
+    file: str
 
 
 def load_csv(name, key):
@@ -75,6 +76,7 @@ def read_results(report, scope):
             duration=case.get("time", ""),
             reason=reason,
             output="\n\n".join(messages),
+            file=case.get("file", ""),
         ))
     return results
 

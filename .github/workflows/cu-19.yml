@@ -1,0 +1,19 @@
+name: 'CU-19 · Generar reporte de calificaciones (PDF y Excel)'
+
+on:
+  workflow_dispatch:
+    inputs:
+      caso:
+        description: 'CP de este CU. Deja el campo vacío para ejecutar el CU completo.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  ejecutar:
+    uses: ./.github/workflows/alda-qa.yml
+    with:
+      cu: 'CU-19'
+      caso: ${{ inputs.caso }}

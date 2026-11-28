@@ -1,6 +1,7 @@
 """Entorno aislado para pruebas de API y persistencia."""
 import os
 from contextlib import contextmanager
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +15,8 @@ from core.dependencies import get_db
 from core.security import COOKIE_NAME, create_session_token
 from database import Base
 from main import app
+from routers import auth
+from services.compiler.compiler_service import CompilerService
 
 
 @compiles(JSONB, "sqlite")
@@ -109,3 +112,54 @@ def api(engine, monkeypatch):
             client.close()
 
     return open_client
+
+
+@pytest.fixture
+def google_identity(monkeypatch):
+    def set_identity(email, expected_token="qa-google-token"):
+        def verify_token(token):
+            assert token == expected_token
+            return {"email": email, "name": "Cuenta OAuth QA", "avatar_url": None}
+
+        monkeypatch.setattr(auth, "verify_google_access_token", verify_token)
+
+    return set_identity
+
+
+@pytest.fixture
+def evaluation_lab(db, users, tmp_path, monkeypatch):
+    build_dir = tmp_path / "compiler"
+    build_dir.mkdir()
+    # The CI user owns this bind mount and gcc runs with capabilities dropped.
+    build_dir.chmod(0o777)
+    monkeypatch.setattr(CompilerService, "_make_temp_dir", staticmethod(lambda: str(build_dir)))
+    lab = models.Laboratory(title="Prueba del compilador C++", teacher_id=users["teacher"].id)
+    db.add(lab)
+    db.flush()
+    db.add_all([
+        models.TestCase(laboratory_id=lab.id, input_data="2", expected_output="4"),
+        models.TestCase(laboratory_id=lab.id, input_data="3", expected_output="6", is_hidden=True),
+    ])
+    db.commit()
+    return lab.id
+
+
+@pytest.fixture
+def lab(db, users):
+    lab = models.Laboratory(title="Sumar números", teacher_id=users["teacher"].id, difficulty="easy")
+    db.add(lab)
+    db.flush()
+    db.add_all([
+        models.Attempt(
+            student_id=users["student"].id, laboratory_id=lab.id,
+            code_snapshot="print(2)", ai_feedback="✅ APROBADO",
+            created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+        ),
+        models.Attempt(
+            student_id=users["other_student"].id, laboratory_id=lab.id,
+            code_snapshot="print(3)", ai_feedback="Error de sintaxis",
+            created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        ),
+    ])
+    db.commit()
+    return lab
