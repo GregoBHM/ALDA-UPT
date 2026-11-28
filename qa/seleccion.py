@@ -1,5 +1,6 @@
 """Asociación compartida entre la selección de pruebas y el reporte."""
 import re
+from pathlib import Path
 
 
 CASE_ID = re.compile(r"\bcp[-_]?(\d{2,3})\b", re.IGNORECASE)
@@ -37,7 +38,10 @@ def chromium_pattern(selection):
         codes = range(5 * number - 4, 5 * number + 1)
     else:
         codes = (int(selection[3:]),)
-    return r"\bCP-(?:" + "|".join(f"{code:02d}" for code in codes) + r")\b"
+    pattern = r"\bCP-(?:" + "|".join(f"{code:02d}" for code in codes) + r")\b"
+    suite = Path(__file__).with_name("browser") / "flows.test.cjs"
+    titles = re.findall(r"""(?m)^test\(['"]([^'"]+)""", suite.read_text(encoding="utf-8"))
+    return pattern if any(re.search(pattern, title) for title in titles) else ""
 
 
 if __name__ == "__main__":

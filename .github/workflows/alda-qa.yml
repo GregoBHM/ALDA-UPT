@@ -95,14 +95,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          filter=()
+          if [[ -n "$ALDA_CASE" ]]; then
+            pattern=$(python qa/seleccion.py --chromium "$ALDA_CASE")
+            if [[ -z "$pattern" ]]; then
+              echo "Chromium: $ALDA_CASE no tiene verificaciones en esta suite."
+              exit 0
+            fi
+            filter+=(--test-name-pattern "$pattern")
+          fi
           npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort > qa-resultados/vite.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
-          filter=()
-          if [[ -n "$ALDA_CASE" ]]; then
-            filter+=(--test-isolation=none --test-name-pattern "$(python qa/seleccion.py --chromium "$ALDA_CASE")")
-          fi
           NODE_PATH="$PWD/frontend/node_modules" node --test "${filter[@]}" \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=junit --test-reporter-destination=qa-resultados/browser.xml \
