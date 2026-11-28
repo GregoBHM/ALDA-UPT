@@ -79,7 +79,7 @@ def read_results(report, scope):
             measurement = report.parent / "mediciones" / f"{case_ids[0]}.txt"
             if case_ids[0] == "CP-35":
                 environment = "Chromium, API real y Gemini"
-            if measurement.exists() and case_ids[0] != "CP-35":
+            elif measurement.exists() or case_ids[0] == "CP-24":
                 environment = "Chromium, API real con datos temporales"
             if measurement.exists():
                 messages.append(measurement.read_text(encoding="utf-8").strip())

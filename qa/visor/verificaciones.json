@@ -1,4 +1,6 @@
 {
+  "CP-24 conecta el código ejecutado en el editor con el evaluador real": "Ejecuta el código Python del editor por WebSocket y comprueba que Evaluar Reto envíe el mismo código al backend y muestre el resultado aprobado.",
+  "CP-95 exporta Excel y genera el PDF con 30 estudiantes y 10 retos": "Con 30 estudiantes y 10 retos con actividad, comprueba la descarga del Excel y genera un PDF válido con Chromium a partir de la vista de impresión.",
   "CP-35 muestra diez respuestas completas del tutor Gemini": "Envía diez consultas con el asistente en Chromium y mide el tiempo hasta que el navegador muestra la respuesta completa de Gemini.",
   "CP-15 carga Mis Avances con 200 intentos persistidos": "Mide desde que el estudiante abre Mis Avances hasta que aparecen el total de 200 intentos y el historial.",
   "CP-20 presenta 50 retos publicados en el catálogo": "Abre el catálogo y verifica que Chromium muestre los 50 retos servidos por la API real en menos de 2 segundos.",

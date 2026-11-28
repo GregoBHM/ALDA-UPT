@@ -36,6 +36,7 @@ def seed(db):
     ]
     db.add_all(labs)
     db.flush()
+    db.add(models.TestCase(laboratory_id=labs[0].id, input_data="", expected_output="Hola Mundo"))
     now = datetime.now(timezone.utc)
     db.add_all([
         models.Attempt(
@@ -61,7 +62,7 @@ def seed(db):
         db.add(models.SystemSetting(key="GEMINI_API_KEY", value=key))
     db.commit()
     return {
-        user.role.value: {
+        name: {
             "id": str(user.id),
             "name": user.name,
             "email": user.email,
@@ -69,7 +70,7 @@ def seed(db):
             "is_active": user.is_active,
             "cookie": {"name": COOKIE_NAME, "value": create_session_token(str(user.id))},
         }
-        for user in (students[0], teacher)
+        for name, user in (("student", students[0]), ("student_editor", students[1]), ("teacher", teacher))
     }
 
 

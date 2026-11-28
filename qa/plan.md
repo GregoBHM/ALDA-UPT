@@ -31,13 +31,14 @@ Los checks de cada CU muestran la evidencia de una categoría de pruebas. Un che
 | CP-55 | Métricas correctas de 30 estudiantes y 50 retos en menos de 4 s | Chromium y API real. |
 | CP-60 | Patrón de sintaxis visible en menos de 5 s con 500 fallos en la base | Chromium y API real. La aplicación analiza los 200 intentos más recientes. |
 | CP-75 | Confirmación de la API y anuncio visible en menos de 2 s | Chromium y API real. |
+| CP-95 | Excel descargado y PDF generado en menos de 10 s | API real y Chromium, con 30 estudiantes y 10 retos con actividad. El PDF se guarda desde la vista de impresión en Chromium. |
 | CP-90 | Eliminación del documento y sus fragmentos en menos de 5 s | API y ChromaDB local con vectores sintéticos y otro documento de control. |
 
 ## Trabajo pendiente por dependencia
 
 | Grupo | Casos | Evidencia necesaria |
 | --- | --- | --- |
-| Funciones existentes | CP-24, CP-95 y CP-100 | Datos de prueba representativos y, cuando corresponda, medición del flujo completo en navegador o Docker. |
+| Estado de servicios | CP-100 | El panel consulta una ruta GET del tutor que solo acepta POST y no consulta ChromaDB. El escenario completo requiere un chequeo real de ambos servicios. |
 | Servicios reales de QA | CP-05, CP-35 (requiere clave QA para ejecutarse), CP-84, CP-85 y CP-89 | Entorno de prueba con Google OAuth, proveedor de IA o ChromaDB, según el caso. |
 | Diferencias entre código y catálogo | CP-16, CP-39, CP-41, CP-44, CP-96 y CP-99 | Alinear qué comportamiento se exige y comprobarlo con una prueba reproducible. |
 

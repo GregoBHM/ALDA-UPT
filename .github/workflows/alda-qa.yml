@@ -75,7 +75,7 @@ jobs:
       - name: Preparar imagen del compilador C++
         run: docker pull gcc:12
       - name: Preparar imagen de ejecución Python
-        if: ${{ contains(fromJSON('["","CU-05","CP-25"]'), steps.selection.outputs.caso) }}
+        if: ${{ contains(fromJSON('["","CU-05","CP-24","CP-25"]'), steps.selection.outputs.caso) }}
         run: docker pull python:3.10-alpine
       - name: Ejecutar pytest con PostgreSQL temporal
         env:
