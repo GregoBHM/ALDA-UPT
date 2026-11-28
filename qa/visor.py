@@ -26,7 +26,7 @@ def source_link(result, tree_url):
         return None
     if result.scope.startswith("Chromium"):
         filename = Path(result.file).name
-        if re.fullmatch(r"cu-\d{2}\.test\.cjs", filename):
+        if re.fullmatch(r"cu-\d{2}(?:-cp-\d{2,3})?\.test\.cjs", filename):
             return f"{tree_url}/qa/browser/{filename}"
         return None
     module = result.name.partition("::")[0]

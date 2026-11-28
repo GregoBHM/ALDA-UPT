@@ -71,7 +71,7 @@ def read_results(report, scope):
         results.append(TestResult(
             name=f"{module}::{name}" if module and module != "test" else name,
             case_ids=case_ids,
-            scope=f"{scope}, compilador C++ en Docker" if "qa_compiler" in module else scope,
+            scope=f"{scope}, compilador C++ en Docker" if module.endswith((".test_cp21", ".test_cp26", ".test_cp30", ".test_qa_compiler")) else scope,
             status=status,
             duration=case.get("time", ""),
             reason=reason,

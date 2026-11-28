@@ -1,9 +1,6 @@
 """Pruebas de integración de aulas, progreso y reportes con datos aislados."""
 
 
-
-
-
 def test_cp51_cp54_estadisticas_calculadas_con_intentos_persistidos(api, lab, users):
     with api(users["teacher"]) as teacher:
         response = teacher.get("/api/teacher/stats")

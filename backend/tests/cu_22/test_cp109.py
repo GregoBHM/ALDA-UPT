@@ -1,9 +1,6 @@
 """API de autenticación y administración con cuentas de prueba."""
 
 
-
-
-
 def test_cp109_suspension_durante_login_y_reactivacion(api, users, google_identity):
     student = users["student"]
     google_identity(student.email)

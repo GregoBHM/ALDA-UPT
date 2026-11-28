@@ -8,9 +8,13 @@ Los [24 workflows por caso de uso](organizacion.md) aparecen en **Actions** con 
 2. Pulsa **Run workflow**. Deja el campo vacío para ejecutar el CU completo o escribe el código de un CP de ese CU, por ejemplo `CP-101` en **CU-21**.
 3. Abre **Summary** o el paso **Publicar resultados automatizados por caso de uso**. Cada línea muestra el nombre y estado de una verificación.
 
-Las pruebas de backend se organizan en `backend/tests/cu_XX/` y las de navegador en `qa/browser/cu-XX.test.cjs`. Los escenarios compartidos se ejecutan en los CU correspondientes a sus códigos CP. Los tests parametrizados de permisos se mantienen en módulos comunes con IDs de CP por variante.
+Las pruebas de backend se organizan en `backend/tests/cu_XX/test_cpNN.py` y las de navegador en `qa/browser/cu-XX-cp-NN.test.cjs`. Los escenarios compartidos se ejecutan en los CU correspondientes a sus códigos CP. Los tests parametrizados de permisos se mantienen en módulos comunes con IDs de CP por variante.
 
 El workflow de CU-01 también inicia la suite general cuando hay un push a `main` o un pull request hacia `main`. Estas ejecuciones se titulan **Suite general · Visor de ALDA-UPT**. Un push de rama `qa/**` prueba la ejecución aislada de CU-01.
+
+## Revisar los checks de un commit
+
+En **Code**, pulsa el estado junto al commit de `main` y elige **Details** en el check del CU. Abre **Mostrar pruebas por tipo** para consultar sus cinco categorías. El job general recopila los resultados y los 24 checks muestran la evidencia correspondiente a cada CU. Consulta el [plan y su alcance](plan.md).
 
 ## Visor para la sustentación
 

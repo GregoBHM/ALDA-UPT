@@ -1,9 +1,6 @@
 """Pruebas de integración de aulas, progreso y reportes con datos aislados."""
 
 
-
-
-
 def test_cp81_acepta_solo_extension_pdf_y_rechaza_pdf_corrupto(api, users):
     with api(users["teacher"]) as teacher:
         path = "/api/teacher/knowledge/upload-pdf"
