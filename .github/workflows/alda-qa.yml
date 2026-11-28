@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      caso:
+        description: 'CP o CU (por ejemplo, CP-101 o CU-21). Vacío ejecuta toda la suite.'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -44,22 +49,32 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Preparar directorio de resultados
-        run: mkdir -p qa-resultados
+      - name: Preparar directorio y seleccionar caso
+        id: selection
+        env:
+          REQUESTED_CASE: ${{ inputs.caso }}
+        run: |
+          mkdir -p qa-resultados
+          selection=$(python qa/seleccion.py "$REQUESTED_CASE")
+          echo "caso=$selection" >> "$GITHUB_OUTPUT"
+          printf 'Selección: %s\n' "${selection:-suite completa}"
+
       - name: Instalar dependencias del backend
         working-directory: backend
         run: python -m pip install -r requirements.txt pytest==9.2.0 httpx==0.28.1
       - name: Preparar imagen del compilador C++
         run: docker pull gcc:12
       - name: Ejecutar pytest con PostgreSQL temporal
+        env:
+          ALDA_CASE: ${{ steps.selection.outputs.caso }}
         working-directory: backend
         shell: bash
         run: |
           set -o pipefail
-          python -m pytest -v -ra -o junit_logging=out-err --color=no \
+          python ../qa/pytest_caso.py "$ALDA_CASE" -v -ra -o junit_logging=out-err --color=no \
             --junitxml=../qa-resultados/backend.xml 2>&1 | tee ../qa-resultados/pytest.log
       - name: Instalar dependencias del frontend
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.selection.outcome == 'success' }}
         id: frontend_deps
         working-directory: frontend
         run: npm ci
@@ -74,6 +89,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Ejecutar pruebas de interfaz
         env:
+          ALDA_CASE: ${{ steps.selection.outputs.caso }}
           ALDA_TRACE_DIR: ${{ github.workspace }}/qa-resultados/trazas
         if: ${{ !cancelled() && steps.frontend_build.outcome == 'success' }}
         shell: bash
@@ -83,13 +99,19 @@ jobs:
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
-          NODE_PATH="$PWD/frontend/node_modules" node --test \
+          filter=()
+          if [[ -n "$ALDA_CASE" ]]; then
+            filter+=(--test-isolation=none --test-name-pattern "$(python qa/seleccion.py --chromium "$ALDA_CASE")")
+          fi
+          NODE_PATH="$PWD/frontend/node_modules" node --test "${filter[@]}" \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=junit --test-reporter-destination=qa-resultados/browser.xml \
             qa/browser/flows.test.cjs 2>&1 | tee qa-resultados/chromium.log
       - name: Publicar resultados automatizados por caso de uso
-        if: always()
-        run: python qa/report.py qa-resultados/backend.xml qa-resultados/browser.xml qa-resultados
+        if: ${{ !cancelled() && steps.selection.outcome == 'success' }}
+        env:
+          ALDA_CASE: ${{ steps.selection.outputs.caso }}
+        run: python qa/report.py qa-resultados/backend.xml qa-resultados/browser.xml qa-resultados --caso "$ALDA_CASE"
       - name: Guardar reportes de la ejecución
         if: always()
         uses: actions/upload-artifact@v4
@@ -99,7 +121,7 @@ jobs:
 
 
       - name: Preparar solo el visor para GitHub Pages
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.selection.outcome == 'success' && steps.selection.outputs.caso == '' }}
         id: pages_package
         run: |
           mkdir -p qa-pages

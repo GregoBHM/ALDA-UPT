@@ -2,16 +2,15 @@
 import argparse
 import csv
 import os
-import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
 
-from visor import describe_verification, use_case_id, verification_details, write_viewer
+from seleccion import includes_case, normalize_selection, test_case_ids, use_case_id
+from visor import describe_verification, verification_details, write_viewer
 
 
-CASE_ID = re.compile(r"\bcp[-_]?(\d{2,3})\b", re.IGNORECASE)
 STATUSES = ("Falla", "Falla esperada", "Omitida", "Aprobada")
 QA_DIR = Path(__file__).resolve().parent
 RESULT_LABELS = {
@@ -45,8 +44,7 @@ def read_results(report, scope):
     for case in ElementTree.parse(report).getroot().iter("testcase"):
         name = case.get("name", "")
         module = case.get("classname", "")
-        codes = CASE_ID.findall(name.replace("_", " ")) or CASE_ID.findall(module.replace("_", " "))
-        case_ids = tuple(dict.fromkeys(f"CP-{int(number):02d}" for number in codes))
+        case_ids = test_case_ids(name, module)
         problem = case.find("failure")
         if problem is None:
             problem = case.find("error")
@@ -141,23 +139,32 @@ def main():
     parser.add_argument("backend", type=Path)
     parser.add_argument("browser", type=Path)
     parser.add_argument("report_dir", type=Path)
+    parser.add_argument("--caso", default="")
     args = parser.parse_args()
 
     catalog = load_csv("catalogo.csv", "id")
     use_cases = load_csv("casos-de-uso.csv", "cu")
+    selection = normalize_selection(args.caso)
+    if selection:
+        catalog = {code: row for code, row in catalog.items() if includes_case(selection, code)}
+        use_cases = {code: row for code, row in use_cases.items()
+                     if any(use_case_id(case) == code for case in catalog)}
     storage = "PostgreSQL" if os.environ.get("ALDA_TEST_DATABASE_URL") else "SQLite"
     backend = read_results(args.backend, f"Backend, {storage}")
     browser = read_results(args.browser, "Chromium, API simulada")
     results = (backend or []) + (browser or [])
+    if selection:
+        results = [result for result in results if any(code in catalog for code in result.case_ids)]
     checks = defaultdict(list)
     results_by_use = defaultdict(list)
     unlinked = []
     for result in results:
+        visible_case_ids = [code for code in result.case_ids if not selection or code in catalog]
         if not result.case_ids:
             unlinked.append(result)
-        for code in sorted({use_case_id(case_id) for case_id in result.case_ids}):
+        for code in sorted({use_case_id(case_id) for case_id in visible_case_ids}):
             results_by_use[code].append(result)
-        for case_id in result.case_ids:
+        for case_id in visible_case_ids:
             checks[case_id].append((result.status, result.scope))
     groups = group_cases(catalog, use_cases, checks)
     rows = [row for group in groups.values() for row in group]
@@ -188,6 +195,10 @@ def main():
         f"[Ver las {len(planned)} pruebas previstas en el catálogo, agrupadas por caso de uso]({index_link}).",
         "",
     ]
+    if selection:
+        lines[:2] = [f"# Ejecución individual · {selection}", ""]
+        if not results:
+            lines.extend(["", f"**{selection} no tiene verificaciones automatizadas registradas en esta ejecución.**", ""])
     lines.extend(f"- {status}: {counts[status]}" for status in STATUSES if counts[status])
     write_details(args.report_dir, results, verification_details())
     lines.extend(["", "El CSV individual indica los CU de cada verificación. Las verificaciones compartidas aparecen en cada CU al que aportan evidencia."])
@@ -196,12 +207,16 @@ def main():
     for code, case in use_cases.items():
         lines.extend(["", f"## {code} · {case['caso_de_uso']}", ""])
         if on_actions:
-            print(f"::group::{code} · {case['caso_de_uso']}")
+            if not selection:
+                print(f"::group::{code} · {case['caso_de_uso']}")
+            else:
+                print(f"{selection} | {code} · {case['caso_de_uso']}")
             for result in results_by_use[code]:
                 print(f"{RESULT_LABELS[result.status]:7}  {', '.join(result.case_ids)}  {result.name}")
             if not results_by_use[code]:
                 print("Sin verificaciones registradas.")
-            print("::endgroup::")
+            if not selection:
+                print("::endgroup::")
         if not groups[code]:
             lines.append("Sin verificaciones automatizadas registradas en esta ejecución.")
             continue
@@ -218,7 +233,7 @@ def main():
     if unlinked:
         lines.extend(["", "## Verificaciones sin CU asignado", "", *verification_table(unlinked)])
     summary = "\n".join(lines) + "\n"
-    write_viewer(args.report_dir / "index.html", catalog, use_cases, results, RESULT_LABELS)
+    write_viewer(args.report_dir / "index.html", catalog, use_cases, results, RESULT_LABELS, selection)
     (args.report_dir / "resumen.md").write_text(summary, encoding="utf-8")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as target:

@@ -4,6 +4,12 @@ Un solo workflow, [Pruebas automatizadas ALDA-UPT](../.github/workflows/alda-qa.
 
 El [índice de pruebas previstas](automatizadas.md) enumera las 71 pruebas clasificadas como automatizadas en el [catálogo original](https://github.com/GregoBHM/ALDA-UPT/blob/7e04aa09890e7b6ed498c2c19bebb6be311258e3/CatalogoPruebas.md). La trazabilidad usa bloques de cinco CP por cada CU, desde CP-01 a CP-05 para CU-01 hasta CP-116 a CP-120 para CU-24. Las verificaciones que ya automatizan un caso originalmente manual también se muestran cuando tienen resultados.
 
+## Ejecutar una prueba o un caso de uso
+
+En **Actions → Pruebas automatizadas ALDA-UPT → Run workflow**, escribe un código CP para ejecutar únicamente sus verificaciones o un código CU para ejecutar las pruebas asociadas a ese caso de uso. Por ejemplo, `CP-101` ejecuta solamente las variantes de validación de roles. `CU-21` ejecuta las pruebas automatizadas asociadas al cambio de rol.
+
+El paso **Publicar resultados automatizados por caso de uso** muestra el nombre y el resultado de cada verificación. El artefacto de esa ejecución contiene el CSV y el visor de la selección. Si el campo queda vacío, se ejecuta la suite completa y el resultado de `main` puede publicarse en GitHub Pages.
+
 ## Visor para la sustentación
 
 En una ejecución de GitHub Actions, descarga el artefacto `resultados-pruebas-alda`, extrae el ZIP y abre `index.html`. Selecciona un CU y pulsa un CP de la lista para ver su estado, la duración y qué comprueba cada variante. El enlace incorpora ambos IDs para regresar a la misma selección. En las pruebas de Chromium, las trazas ZIP están en `trazas/` dentro del mismo artefacto. Puedes abrir una con `npx playwright show-trace <archivo.zip>` desde `frontend`.

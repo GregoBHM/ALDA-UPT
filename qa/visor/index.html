@@ -100,6 +100,7 @@ function badge(status) {
   return element;
 }
 const execution = document.getElementById('execution');
+if (data.selection) execution.append(tag('strong', 'Ejecución individual · ' + data.selection));
 if (data.runUrl) execution.append(link('Ejecución #' + data.runNumber + ' en GitHub Actions', data.runUrl));
 else execution.append(tag('span', 'Ejecución local'));
 if (data.commitUrl) execution.append(link('Commit ' + data.commit.slice(0,7), data.commitUrl));

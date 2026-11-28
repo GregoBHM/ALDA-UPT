@@ -1,0 +1,54 @@
+"""Asociación compartida entre la selección de pruebas y el reporte."""
+import re
+
+
+CASE_ID = re.compile(r"\bcp[-_]?(\d{2,3})\b", re.IGNORECASE)
+
+
+def test_case_ids(name, module=""):
+    codes = CASE_ID.findall(name.replace("_", " ")) or CASE_ID.findall(module.replace("_", " "))
+    return tuple(dict.fromkeys(f"CP-{int(number):02d}" for number in codes))
+
+
+def use_case_id(case_id):
+    return f"CU-{(int(case_id.split('-')[1]) - 1) // 5 + 1:02d}"
+
+
+def normalize_selection(value):
+    value = value.strip().upper()
+    if not value:
+        return ""
+    match = re.fullmatch(r"(CP|CU)[- ]?(\d{1,3})", value)
+    if match:
+        kind, number = match.groups()
+        number = int(number)
+        if 1 <= number <= (120 if kind == "CP" else 24):
+            return f"{kind}-{number:02d}"
+    raise ValueError("Escribe un código de CP-01 a CP-120 o de CU-01 a CU-24.")
+
+
+def includes_case(selection, case_id):
+    return not selection or selection in (case_id, use_case_id(case_id))
+
+
+def chromium_pattern(selection):
+    if selection.startswith("CU"):
+        number = int(selection[3:])
+        codes = range(5 * number - 4, 5 * number + 1)
+    else:
+        codes = (int(selection[3:]),)
+    return r"\bCP-(?:" + "|".join(f"{code:02d}" for code in codes) + r")\b"
+
+
+if __name__ == "__main__":
+    import argparse
+
+    cli = argparse.ArgumentParser()
+    cli.add_argument("selection")
+    cli.add_argument("--chromium", action="store_true")
+    args = cli.parse_args()
+    try:
+        selection = normalize_selection(args.selection)
+    except ValueError as exc:
+        cli.error(str(exc))
+    print(chromium_pattern(selection) if args.chromium and selection else selection)
