@@ -9,6 +9,7 @@ from pathlib import Path
 from seleccion import includes_case, use_case_id
 
 
+TIMING_LINE = re.compile(r"^.{1,180}: \d+\.\d{3} s \(límite \d+(?:\.\d+)? s\)$", re.MULTILINE)
 ROOT = Path(__file__).resolve().parent / "visor"
 
 
@@ -75,6 +76,7 @@ def write_viewer(destination, catalog, use_cases, results, result_labels, select
                 "status": result_labels[result.status],
                 "duration": result.duration,
                 "scope": result.scope,
+                "measurements": TIMING_LINE.findall(result.output),
                 "sourceUrl": source_link(result, tree_url),
             } for result in variants],
         })

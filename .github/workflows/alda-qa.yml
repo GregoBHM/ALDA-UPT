@@ -105,6 +105,7 @@ jobs:
         env:
           ALDA_CASE: ${{ steps.selection.outputs.caso }}
           ALDA_TRACE_DIR: ${{ github.workspace }}/qa-resultados/trazas
+          ALDA_MEASUREMENT_DIR: ${{ github.workspace }}/qa-resultados/mediciones
         if: ${{ !cancelled() && steps.frontend_build.outcome == 'success' }}
         shell: bash
         run: |
@@ -115,11 +116,18 @@ jobs:
             filter+=(--test-name-pattern "$(python qa/seleccion.py --chromium "$ALDA_CASE")")
             mapfile -t files < <(python qa/seleccion.py --chromium-files "$ALDA_CASE")
           fi
-          npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort > qa-resultados/vite.log 2>&1 &
-          preview_pid=$!
-          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          accounts_dir=$(mktemp -d)
+          export ALDA_BROWSER_ACCOUNTS="$accounts_dir/accounts.json"
+          python qa/browser/servidor.py > qa-resultados/servidor-navegador.log 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+            rm -rf "$accounts_dir"
+          }
+          trap cleanup EXIT
           curl --fail --silent --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
-          NODE_PATH="$PWD/frontend/node_modules" node --test "${filter[@]}" \
+          NODE_PATH="$PWD/frontend/node_modules" node --test --test-concurrency=2 "${filter[@]}" \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=junit --test-reporter-destination=qa-resultados/browser.xml \
             "${files[@]}" 2>&1 | tee qa-resultados/chromium.log

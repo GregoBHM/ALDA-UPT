@@ -1,4 +1,11 @@
 {
+  "CP-15 carga Mis Avances con 200 intentos persistidos": "Mide desde que el estudiante abre Mis Avances hasta que aparecen el total de 200 intentos y el historial.",
+  "CP-20 presenta 50 retos publicados en el catálogo": "Abre el catálogo y verifica que Chromium muestre los 50 retos servidos por la API real en menos de 2 segundos.",
+  "CP-45 carga el historial reciente con 200 intentos en un reto": "Verifica que, con 200 intentos persistidos de un mismo reto, aparezcan las 10 filas recientes en menos de 3 segundos.",
+  "CP-50 carga el anuncio más reciente entre 20 anuncios publicados": "Carga el dashboard del estudiante con 20 anuncios en la base y comprueba que la notificación más reciente se vea en menos de 2 segundos.",
+  "CP-55 carga las métricas docentes con 30 estudiantes y 50 retos": "Abre el panel docente y verifica que las métricas correctas de 30 estudiantes y 50 retos se vean en menos de 4 segundos.",
+  "CP-60 muestra patrones de error con 500 intentos fallidos en la base": "Carga la analítica con 500 intentos fallidos persistidos y verifica que se muestre el patrón de sintaxis en menos de 5 segundos. La aplicación analiza los 200 intentos más recientes.",
+  "CP-75 publica el anuncio por API y lo muestra al docente": "Pulsa Publicar y mide hasta que la API confirma el alta y el nuevo anuncio aparece en la lista.",
   "test_cp10_valida_50_solicitudes_en_menos_de_200_milisegundos": "Comprueba 50 validaciones simultáneas en el servicio de dominio. Verifica admisión institucional, rechazo de dominios externos y un máximo inferior a 200 ms.",
   "test_cp25_ejecuta_fibonacci_en_menos_de_cinco_segundos": "Envía un programa al WebSocket del editor, verifica sus 30 términos de Fibonacci y mide el recorrido hasta que finaliza la ejecución en Docker.",
   "test_cp35_mide_diez_respuestas_completas_del_tutor": "Con la clave QA configurada, mide diez respuestas completas de Gemini en el endpoint del tutor. La medición desde el botón hasta la visualización en pantalla se verifica por separado.",

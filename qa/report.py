@@ -77,6 +77,11 @@ def read_results(report, scope):
             environment += ", API del tutor con Gemini real, sin medición de navegador"
         elif module.endswith(".test_cp90"):
             environment += ", ChromaDB local con vectores de prueba"
+        elif scope.startswith("Chromium") and len(case_ids) == 1:
+            measurement = report.parent / "mediciones" / f"{case_ids[0]}.txt"
+            if measurement.exists():
+                environment = "Chromium, API real con datos temporales"
+                messages.append(measurement.read_text(encoding="utf-8").strip())
         results.append(TestResult(
             name=f"{module}::{name}" if module and module != "test" else name,
             case_ids=case_ids,

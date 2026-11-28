@@ -6,7 +6,7 @@ from pathlib import Path
 
 from report import RESULT_LABELS, load_csv, markdown_cell, read_results
 from seleccion import includes_case, normalize_selection, use_case_id
-from visor import describe_verification, verification_details
+from visor import TIMING_LINE, describe_verification, verification_details
 
 
 TYPES = {
@@ -17,7 +17,6 @@ TYPES = {
     "No funcionales": "No funcionales",
 }
 REPLY_LINE = re.compile(r"^Respuesta \d+: .{1,180}$", re.MULTILINE)
-TIMING_LINE = re.compile(r"^.{1,180}: \d+\.\d{3} s \(límite \d+(?:\.\d+)? s\)$", re.MULTILINE)
 
 
 def case_status(case, matches):

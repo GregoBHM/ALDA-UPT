@@ -29,7 +29,7 @@ En pytest, escribe el ID en el nombre del test como `test_cp61_...`. En navegado
 ## Entornos
 
 - **Backend.** Pytest prueba servicios y endpoints. GitHub Actions levanta PostgreSQL y cada prueba que necesita persistencia usa un esquema temporal. Localmente se usa un archivo SQLite temporal por prueba si falta `ALDA_TEST_DATABASE_URL`. El compilador de pruebas usa `gcc:12` para C++ y `python:3.10-alpine` para CP-25. Descarga las imágenes antes de ejecutar pytest para excluir la descarga de la medición. OAuth y el proveedor del tutor se simulan en los escenarios correspondientes.
-- **Navegador.** Playwright usa el frontend compilado en Chromium con respuestas HTTP simuladas. Comprueba los controles y resultados visibles en perfiles de estudiante, docente y administrador.
+- **Navegador.** Playwright usa Chromium con el frontend compilado. Las pruebas de rendimiento consultan la API real con datos temporales. Las pruebas de interfaz previas interceptan HTTP y usan datos simulados. Cada verificación indica su alcance.
 - **Fallos esperados.** CP-46, CP-63 y CP-111 reproducen validaciones ausentes. Pytest registra el fallo esperado y obliga a actualizar el test si empieza a aprobar. El resumen conserva ese estado.
 - **Pendientes.** El resumen cuenta los casos previstos sin resultados de CI y enlaza al índice. Las pruebas con el proveedor real del tutor, la aceptación pedagógica y los tiempos del sistema requieren evidencia del entorno correspondiente. El [procedimiento CU-07](cu07/README.md) describe cómo medir esos escenarios.
 
@@ -51,13 +51,16 @@ cd frontend
 npm ci
 VITE_API_URL=http://127.0.0.1:4173 npm run build
 npx playwright install chromium
-npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+cd ..
+export ALDA_BROWSER_ACCOUNTS="$(mktemp -d)/accounts.json"
+python qa/browser/servidor.py
 ```
 
-Con el frontend abierto, ejecuta desde la raíz.
+Con el servidor abierto, ejecuta desde la raíz con la misma variable `ALDA_BROWSER_ACCOUNTS` y el mismo entorno de Python que usaste para pytest.
 
 ```bash
-NODE_PATH="$PWD/frontend/node_modules" node --test \
+ALDA_MEASUREMENT_DIR="$PWD/qa-resultados/mediciones" \
+  NODE_PATH="$PWD/frontend/node_modules" node --test --test-concurrency=2 \
   --test-reporter=spec --test-reporter-destination=stdout \
   --test-reporter=junit --test-reporter-destination=qa-resultados/browser.xml \
   qa/browser/*.test.cjs
