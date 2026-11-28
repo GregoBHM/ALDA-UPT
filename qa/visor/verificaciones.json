@@ -1,4 +1,8 @@
 {
+  "test_cp10_valida_50_solicitudes_en_menos_de_200_milisegundos": "Comprueba 50 validaciones simultáneas en el servicio de dominio. Verifica admisión institucional, rechazo de dominios externos y un máximo inferior a 200 ms.",
+  "test_cp25_ejecuta_fibonacci_en_menos_de_cinco_segundos": "Envía un programa al WebSocket del editor, verifica sus 30 términos de Fibonacci y mide el recorrido hasta que finaliza la ejecución en Docker.",
+  "test_cp35_mide_diez_respuestas_completas_del_tutor": "Con la clave QA configurada, mide diez respuestas completas de Gemini en el endpoint del tutor. La medición desde el botón hasta la visualización en pantalla se verifica por separado.",
+  "test_cp90_elimina_documento_y_fragmentos_en_menos_de_cinco_segundos": "Mide la eliminación por API de un documento de prueba y sus fragmentos en ChromaDB local. Verifica que otro documento permanezca disponible.",
   "test_cp01_cp06_acepta_dominio_institucional": "Verifica que se acepte el dominio institucional tanto en minúsculas como en mayúsculas.",
   "test_cp01_cp06_rechaza_dominio_externo": "Verifica que un correo de un dominio externo o parecido al institucional sea rechazado.",
   "test_roles_validos_aceptados": "Comprueba que el servicio acepte y asigne el rol estudiante, docente o administrador según la variante.",

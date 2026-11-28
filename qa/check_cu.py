@@ -9,8 +9,15 @@ from seleccion import includes_case, normalize_selection, use_case_id
 from visor import describe_verification, verification_details
 
 
-TYPES = ("Unitaria", "Funcional", "Aceptación", "Integración", "No funcionales")
-TIMING_LINE = re.compile(r"^.{1,180}: \d+\.\d{3} s \(límite \d+ s\)$", re.MULTILINE)
+TYPES = {
+    "Unitarias": "Unitaria",
+    "Funcionales": "Funcional",
+    "Aceptación": "Aceptación",
+    "Integración": "Integración",
+    "No funcionales": "No funcionales",
+}
+REPLY_LINE = re.compile(r"^Respuesta \d+: .{1,180}$", re.MULTILINE)
+TIMING_LINE = re.compile(r"^.{1,180}: \d+\.\d{3} s \(límite \d+(?:\.\d+)? s\)$", re.MULTILINE)
 
 
 def case_status(case, matches):
@@ -32,6 +39,8 @@ def verification_line(test, details, kind):
     if kind == "No funcionales":
         for reading in TIMING_LINE.findall(test.output):
             line += f" Medición: {markdown_cell(reading)}."
+        for reply in REPLY_LINE.findall(test.output):
+            line += f"\n  - {markdown_cell(reply)}"
     return line
 
 
@@ -40,6 +49,8 @@ def main():
     parser.add_argument("backend", type=Path)
     parser.add_argument("browser", type=Path)
     parser.add_argument("caso")
+    parser.add_argument("--tipo", choices=TYPES)
+    parser.add_argument("--run-id", type=int)
     args = parser.parse_args()
     selected = normalize_selection(args.caso)
     if not selected:
@@ -60,11 +71,18 @@ def main():
         f"[Catálogo y alcance del CU](https://github.com/GregoBHM/ALDA-UPT/blob/"
         f"{os.environ.get('GITHUB_SHA', 'main')}/qa/organizacion.md#{cu.lower()})", "",
     ]
+    if args.run_id:
+        lines.extend([
+            f"[Ejecución de origen]({os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
+            f"{os.environ.get('GITHUB_REPOSITORY', 'GregoBHM/ALDA-UPT')}/actions/runs/{args.run_id})",
+            "",
+        ])
     if backend is None and browser is None:
         lines.append("⚠️ Esta ejecución no entregó ningún archivo JUnit.")
     failed = False
-    for kind in TYPES:
-        section = [f"## {kind}", ""]
+    for title in (args.tipo,) if args.tipo else TYPES:
+        kind = TYPES[title]
+        section = [f"## {title}", ""]
         for case in cases:
             if case["tipo"] != kind:
                 continue
@@ -81,7 +99,7 @@ def main():
         if len(section) == 2:
             section.extend(["La selección no incluye casos de este tipo.", ""])
         lines.extend(section)
-        print(f"::group::{cu} · {kind}")
+        print(f"::group::{cu} · {title}")
         for line in section[2:]:
             if line:
                 print("  " + line.replace("**", "").replace("`", ""))

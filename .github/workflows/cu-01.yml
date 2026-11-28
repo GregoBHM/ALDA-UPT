@@ -1,5 +1,4 @@
 name: 'CU-01 · Iniciar sesión con cuenta Google'
-run-name: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) && 'CU-01 · Inicio de sesión' || 'Suite general · Visor de ALDA-UPT' }}
 
 on:
   workflow_dispatch:
@@ -8,88 +7,48 @@ on:
         description: 'CP de este CU. Deja el campo vacío para ejecutar el CU completo.'
         type: string
         required: false
-  push:
-    branches: [main, 'qa/**']
-  pull_request:
+  workflow_run:
+    workflows: [Suite general ALDA-UPT]
+    types: [completed]
     branches: [main]
+  push:
+    branches: ['qa/checks-categorias']
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   ejecutar:
+    if: github.event_name != 'workflow_run'
     uses: ./.github/workflows/alda-qa.yml
     with:
-      cu: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) && 'CU-01' || '' }}
+      cu: 'CU-01'
       caso: ${{ inputs.caso }}
 
-  checks-cu:
-    name: ${{ matrix.cu }}
-    if: ${{ !cancelled() && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+  resultados:
+    name: ${{ matrix.tipo }}
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.head_sha == github.sha)) }}
     needs: ejecutar
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 12
       matrix:
-        cu: [CU-01, CU-02, CU-03, CU-04, CU-05, CU-06, CU-07, CU-08, CU-09, CU-10, CU-11, CU-12, CU-13, CU-14, CU-15, CU-16, CU-17, CU-18, CU-19, CU-20, CU-21, CU-22, CU-23, CU-24]
+        tipo: [Unitarias, Funcionales, Aceptación, Integración, No funcionales]
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: qa
-      - name: Descargar evidencia de la suite
-        uses: actions/download-artifact@v4
+          sparse-checkout: |
+            qa
+            .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/resultado-cu
         with:
-          name: resultados-pruebas-alda
-          path: evidencia
-      - name: Mostrar pruebas por tipo
-        env:
-          CU: ${{ matrix.cu }}
-          ALDA_TEST_DATABASE_URL: postgresql
-        run: python3 qa/check_cu.py evidencia/backend.xml evidencia/browser.xml "$CU"
-
-  publicar-visor:
-    if: ${{ !cancelled() && needs.ejecutar.outputs.pages_ready == 'true' }}
-    needs: ejecutar
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency: alda-github-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Verificar configuración de GitHub Pages
-        id: configure
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          response=$(mktemp)
-          trap 'rm -f "$response"' EXIT
-          status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header 'Accept: application/vnd.github+json' \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
-          case "$status" in
-            200)
-              if [[ $(jq -r '.build_type' "$response") == workflow ]]; then
-                echo 'ready=true' >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-              ;;
-            404) ;;
-            *)
-              echo "::error::No se pudo consultar GitHub Pages (HTTP $status)."
-              exit 1
-              ;;
-          esac
-          echo 'ready=false' >> "$GITHUB_OUTPUT"
-          echo '::warning::Activa GitHub Actions como origen en Settings → Pages.'
-          echo 'El visor está disponible en resultados-pruebas-alda. Para publicarlo, selecciona GitHub Actions en Settings → Pages y ejecuta este workflow en main.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Publicar visor
-        if: steps.configure.outputs.ready == 'true'
-        id: deploy
-        uses: actions/deploy-pages@v4
+          cu: 'CU-01'
+          caso: ${{ inputs.caso }}
+          tipo: ${{ matrix.tipo }}
+          run-id: ${{ github.event.workflow_run.id || github.run_id }}
