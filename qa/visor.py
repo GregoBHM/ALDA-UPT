@@ -6,12 +6,10 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from seleccion import includes_case, use_case_id
+
 
 ROOT = Path(__file__).resolve().parent / "visor"
-
-
-def use_case_id(case_id):
-    return f"CU-{(int(case_id.split('-')[1]) - 1) // 5 + 1:02d}"
 
 
 def verification_details():
@@ -27,15 +25,18 @@ def source_link(result, tree_url):
     if not tree_url:
         return None
     if result.scope.startswith("Chromium"):
-        return f"{tree_url}/qa/browser/flows.test.cjs"
+        filename = Path(result.file).name
+        if re.fullmatch(r"cu-\d{2}\.test\.cjs", filename):
+            return f"{tree_url}/qa/browser/{filename}"
+        return None
     module = result.name.partition("::")[0]
-    match = re.match(r"tests\.(test_[a-zA-Z0-9_]+)(?:\.|$)", module)
+    match = re.match(r"(tests\.(?:cu_\d{2}\.)?test_[a-zA-Z0-9_]+)(?:\.|$)", module)
     if match:
-        return f"{tree_url}/backend/tests/{match.group(1)}.py"
+        return f"{tree_url}/backend/{match.group(1).replace('.', '/')}.py"
     return None
 
 
-def write_viewer(destination, catalog, use_cases, results, result_labels):
+def write_viewer(destination, catalog, use_cases, results, result_labels, selection=""):
     server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
     repository = os.environ.get("GITHUB_REPOSITORY")
     commit = os.environ.get("GITHUB_SHA", "")
@@ -50,12 +51,13 @@ def write_viewer(destination, catalog, use_cases, results, result_labels):
     by_case = defaultdict(list)
     for result in results:
         for case_id in result.case_ids:
-            by_case[case_id].append(result)
+            if includes_case(selection, case_id):
+                by_case[case_id].append(result)
 
     for case_id, case in catalog.items():
         variants = by_case[case_id]
         planned = case["modo_documentado"] == "Automatizada"
-        if not variants and not planned:
+        if not variants and not planned and not selection:
             continue
         use = use_case_id(case_id)
         statuses = {result.status for result in variants}
@@ -79,6 +81,7 @@ def write_viewer(destination, catalog, use_cases, results, result_labels):
 
     report = {
         "commit": commit,
+        "selection": selection,
         "commitUrl": f"{repo_url}/commit/{commit}" if tree_url else None,
         "runUrl": f"{repo_url}/actions/runs/{run_id}" if repo_url and run_id else None,
         "runNumber": os.environ.get("GITHUB_RUN_NUMBER", run_id),
